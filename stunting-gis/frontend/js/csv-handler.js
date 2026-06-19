@@ -237,28 +237,68 @@ const CSVHandler = (() => {
             return;
         }
 
-        // Update properties di wilayahData (in-place)
-        parsedPreviewData.matched.forEach(item => {
-            item.feature.properties = item.newProps;
+        showStatus('info', '⏳ Menyimpan data ke server...');
+
+        // Format data untuk dikirim ke backend
+        const payload = parsedPreviewData.matched.map(item => {
+            const np = item.newProps;
+            return {
+                kode_wil: item.kode,
+                nama_wil: item.nama,
+                jml_balita: np.jml_balita,
+                jml_stunt: np.jml_stunt,
+                air_bersih: np.air_bersih,
+                sanitasi: np.sanitasi,
+                jamban: np.jamban,
+                bansos: np.bansos,
+                jml_posyan: np.jml_posyan,
+                tahun: np.tahun,
+                sumber: np.sumber
+            };
         });
 
-        // Re-render peta dengan data baru
-        if (typeof renderWilayah === 'function') {
-            renderWilayah(window.wilayahData);
-        }
+        const apiBase = window.API_BASE_URL || 'http://localhost:5000/api';
 
-        // Update stat cards
-        if (typeof computeStatsFromGeoJSON === 'function') {
-            computeStatsFromGeoJSON(window.wilayahData.features);
-        }
+        fetch(`${apiBase}/wilayah/update`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Respon server tidak sukses');
+            return res.json();
+        })
+        .then(resData => {
+            // Update properties di wilayahData (in-place)
+            parsedPreviewData.matched.forEach(item => {
+                item.feature.properties = item.newProps;
+            });
 
-        const n = parsedPreviewData.matched.length;
-        showStatus('success', `✅ ${n} wilayah berhasil diperbarui!`);
-        parsedPreviewData = null;
-        closePreviewModal();
+            // Re-render peta dengan data baru
+            if (typeof renderWilayah === 'function') {
+                renderWilayah(window.wilayahData);
+            }
 
-        // Reset file input supaya bisa upload file yang sama lagi
-        document.getElementById('csv-file-input').value = '';
+            // Update stat cards
+            if (typeof computeStatsFromGeoJSON === 'function') {
+                computeStatsFromGeoJSON(window.wilayahData.features);
+            }
+
+            const n = parsedPreviewData.matched.length;
+            showStatus('success', `✅ ${n} wilayah berhasil diperbarui di database!`);
+            parsedPreviewData = null;
+            closePreviewModal();
+
+            // Reset file input supaya bisa upload file yang sama lagi
+            const fileInput = document.getElementById('csv-file-input');
+            if (fileInput) fileInput.value = '';
+        })
+        .catch(err => {
+            console.error(err);
+            showStatus('error', `❌ Gagal menyimpan ke server: ${err.message}`);
+        });
     }
 
     // ============================================================
@@ -420,6 +460,19 @@ const CSVHandler = (() => {
             });
         }
         setupDragDrop();
+
+        // Fetch wilayahData if not present (e.g. standalone import page)
+        if (!window.wilayahData) {
+            const apiBase = window.API_BASE_URL || 'http://localhost:5000/api';
+            fetch(`${apiBase}/wilayah`)
+                .then(res => res.json())
+                .then(data => {
+                    window.wilayahData = data;
+                })
+                .catch(err => {
+                    console.error('Gagal mengambil data wilayah dari backend:', err);
+                });
+        }
     }
 
     // Public API

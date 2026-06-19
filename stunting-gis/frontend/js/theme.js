@@ -3,7 +3,7 @@
  */
 const Theme = (() => {
     const KEY = 'gis_theme';
-    let current = localStorage.getItem(KEY) || 'light';
+    let current = localStorage.getItem(KEY) || 'dark';
 
     const TILES = {
         light: {
@@ -27,8 +27,8 @@ const Theme = (() => {
         const btn = document.getElementById('theme-toggle-btn');
         if (btn) {
             btn.innerHTML = theme === 'dark'
-                ? '<span>☀️</span> Light Mode'
-                : '<span>🌙</span> Dark Mode';
+                ? '<i class="ph-fill ph-sun"></i> Light Mode'
+                : '<i class="ph-fill ph-moon"></i> Dark Mode';
         }
 
         // Swap Leaflet tile layer

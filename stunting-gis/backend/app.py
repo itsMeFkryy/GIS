@@ -10,6 +10,22 @@ import psycopg2
 import psycopg2.extras
 import json
 import os
+import uuid
+import datetime
+
+# === IN-MEMORY DB: Laporan Kasus ===
+LAPORAN_DB = [
+    {
+        "id": "demo-1",
+        "pelapor": "Budi Santoso (Kader)",
+        "judul": "Indikasi Gizi Buruk",
+        "deskripsi": "Terdapat anak usia 2 tahun yang berat badannya tidak naik selama 3 bulan. Lokasi dekat Puskesmas Pembantu.",
+        "lat": -5.3720,
+        "lng": 104.9700,
+        "status": "pending",
+        "tanggal": "2024-05-12T10:00:00Z"
+    }
+]
 
 def get_fallback_geojson():
     """Membaca data GeoJSON lokal jika database tidak terhubung"""
@@ -147,6 +163,85 @@ def get_wilayah():
         fallback_data = get_fallback_geojson()
         if fallback_data:
             return jsonify(fallback_data)
+        return jsonify({"error": str(e)}), 500
+
+
+# ============================================================
+# ENDPOINT: POST /api/wilayah/update — Update data wilayah (CSV Import)
+# ============================================================
+@app.route("/api/wilayah/update", methods=["POST"])
+def update_wilayah_data():
+    from flask import request
+    try:
+        data = request.json
+        if not data:
+            return jsonify({"error": "Data kosong"}), 400
+
+        # Coba update database PostgreSQL jika tersambung
+        db_connected = False
+        try:
+            conn = get_db()
+            cur = conn.cursor()
+            for row in data:
+                update_fields = []
+                params = []
+                for field in ['jml_balita', 'jml_stunt', 'air_bersih', 'sanitasi', 'jamban', 'bansos', 'jml_posyan', 'tahun', 'sumber']:
+                    if field in row:
+                        update_fields.append(f"{field} = %s")
+                        params.append(row[field])
+                
+                if update_fields and 'kode_wil' in row:
+                    params.append(row['kode_wil'])
+                    cur.execute(f"""
+                        UPDATE wilayah
+                        SET {', '.join(update_fields)}
+                        WHERE kode_wil = %s
+                    """, tuple(params))
+            conn.commit()
+            cur.close()
+            conn.close()
+            db_connected = True
+        except Exception as db_err:
+            print(f"Gagal update PostgreSQL: {db_err}")
+
+        # Selalu update file fallback GeoJSON jika ada agar sinkron
+        try:
+            path = os.path.join(os.path.dirname(__file__), "..", "data", "processed", "kresnomulyo_webgis.geojson")
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    geojson_data = json.load(f)
+                
+                # Update features
+                updated_count = 0
+                for row in data:
+                    row_kode = str(row.get("kode_wil", "")).strip().lower()
+                    row_nama = str(row.get("nama_wil", "")).strip().lower()
+                    
+                    for feat in geojson_data.get("features", []):
+                        p = feat["properties"]
+                        f_kode = str(p.get("kode_wil", "")).strip().lower()
+                        f_nama = str(p.get("nama_wil", "")).strip().lower()
+                        
+                        if (row_kode and f_kode == row_kode) or (row_nama and f_nama == row_nama):
+                            # Update fields
+                            for field in ['jml_balita', 'jml_stunt', 'air_bersih', 'sanitasi', 'jamban', 'bansos', 'jml_posyan', 'tahun', 'sumber']:
+                                if field in row:
+                                    p[field] = row[field]
+                            
+                            # Hitung prevalensi stunting dll.
+                            p["prev_stunt"] = hitung_prev(p["jml_stunt"], p["jml_balita"])
+                            p["kat_stunt"] = klasifikasi_stunting(p["prev_stunt"])
+                            p["sk_rentan"] = hitung_sk_rentan(p["prev_stunt"], p.get("bansos", 0), p["jml_balita"], p.get("sanitasi", 0))
+                            p["kat_rentan"] = klasifikasi_rentan(p["sk_rentan"])
+                            updated_count += 1
+                
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(geojson_data, f, ensure_ascii=False, indent=2)
+        except Exception as file_err:
+            print(f"Gagal update fallback GeoJSON: {file_err}")
+
+        return jsonify({"status": "success", "message": "Data wilayah berhasil diperbarui"})
+    except Exception as e:
         return jsonify({"error": str(e)}), 500
 
 
@@ -410,6 +505,54 @@ def get_statistik():
                 "top_rentan":    rentan_list[:3]
             })
         return jsonify({"error": str(e)}), 500
+
+
+# ============================================================
+# ENDPOINT: GET/POST /api/laporan — Form Laporan Masyarakat
+# ============================================================
+@app.route("/api/laporan", methods=["GET", "POST"])
+def api_laporan():
+    from flask import request
+    if request.method == "GET":
+        features = []
+        for lap in LAPORAN_DB:
+            features.append({
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": [lap["lng"], lap["lat"]]
+                },
+                "properties": lap
+            })
+        return jsonify({
+            "type": "FeatureCollection",
+            "features": features
+        })
+    elif request.method == "POST":
+        data = request.json
+        new_lap = {
+            "id": str(uuid.uuid4()),
+            "pelapor": data.get("pelapor", "Anonim"),
+            "judul": data.get("judul", "Laporan Tanpa Judul"),
+            "deskripsi": data.get("deskripsi", ""),
+            "lat": float(data.get("lat", 0)),
+            "lng": float(data.get("lng", 0)),
+            "status": "pending",
+            "tanggal": datetime.datetime.now().isoformat() + "Z"
+        }
+        LAPORAN_DB.append(new_lap)
+        return jsonify({"status": "success", "data": new_lap})
+
+@app.route("/api/laporan/<laporan_id>/verifikasi", methods=["POST"])
+def verify_laporan(laporan_id):
+    from flask import request
+    data = request.json
+    status = data.get("status", "verified") # bisa 'verified' atau 'rejected'
+    for lap in LAPORAN_DB:
+        if lap["id"] == laporan_id:
+            lap["status"] = status
+            return jsonify({"status": "success", "data": lap})
+    return jsonify({"error": "Laporan tidak ditemukan"}), 404
 
 
 # === Main entry point ===

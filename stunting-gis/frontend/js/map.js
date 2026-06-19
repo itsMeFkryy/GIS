@@ -13,7 +13,7 @@
 const API_BASE = 'http://localhost:5000/api';
 
 // === State global ===
-let map, wilayahLayer, posyanduLayer, faskesLayer;
+let map, wilayahLayer, posyanduLayer, faskesLayer, laporanLayer;
 let currentIndikator = 'prev_stunt';
 var wilayahData = null;
 window.wilayahData = null;
@@ -26,7 +26,7 @@ function initMap() {
     map = L.map('map', {
         center: [-5.370, 104.975],
         zoom: 14,
-        zoomControl: true,
+        zoomControl: false,
         attributionControl: true
     });
 
@@ -36,6 +36,10 @@ function initMap() {
     // Init layer groups
     posyanduLayer = L.layerGroup().addTo(map);
     faskesLayer = L.layerGroup();
+    laporanLayer = L.layerGroup().addTo(map);
+
+    // Auto-refresh laporan every 30 seconds
+    setInterval(loadLaporan, 30000);
 }
 
 
@@ -281,7 +285,7 @@ async function loadPosyandu() {
             const props = f.properties;
 
             const icon = L.divIcon({
-                html: '<div style="background:#3498db; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; box-shadow:0 2px 8px rgba(52,152,219,0.5); border:2px solid #fff;">📍</div>',
+                html: '<div style="background:#3498db; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; box-shadow:0 2px 8px rgba(52,152,219,0.5); border:2px solid #fff; color:white;"><i class="ph-fill ph-map-pin"></i></div>',
                 className: '',
                 iconSize: [26, 26],
                 iconAnchor: [13, 13]
@@ -314,7 +318,7 @@ async function loadFaskes() {
             const props = f.properties;
 
             const icon = L.divIcon({
-                html: '<div style="background:#27ae60; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(39,174,96,0.5); border:2px solid #fff;">🏥</div>',
+                html: '<div style="background:#27ae60; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(39,174,96,0.5); border:2px solid #fff; color:white;"><i class="ph-fill ph-hospital"></i></div>',
                 className: '',
                 iconSize: [28, 28],
                 iconAnchor: [14, 14]
@@ -327,6 +331,102 @@ async function loadFaskes() {
 
     } catch (err) {
         console.warn('Faskes data tidak tersedia:', err.message);
+    }
+}
+
+
+// ============================================================
+// LOAD LAPORAN KASUS — Warning markers
+// ============================================================
+async function loadLaporan() {
+    try {
+        const res = await fetch(`${API_BASE}/laporan`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        laporanLayer.clearLayers();
+
+        // Inject pulse animation once
+        if (!document.getElementById('laporan-pulse-style')) {
+            const s = document.createElement('style');
+            s.id = 'laporan-pulse-style';
+            s.textContent = `
+                @keyframes pulse-warning {
+                    0%   { box-shadow: 0 0 0 0 rgba(231,76,60,0.7); }
+                    70%  { box-shadow: 0 0 0 12px rgba(231,76,60,0); }
+                    100% { box-shadow: 0 0 0 0 rgba(231,76,60,0); }
+                }
+                .laporan-marker-wrap {
+                    animation: pulse-warning 2s ease-in-out infinite;
+                    border-radius: 50%;
+                }
+            `;
+            document.head.appendChild(s);
+        }
+
+        const pending = data.features.filter(f => f.properties.status === 'pending');
+        const verified = data.features.filter(f => f.properties.status === 'verified');
+
+        // Update badge in sidebar toggle label
+        const badge = document.getElementById('laporan-count-badge');
+        if (badge) badge.textContent = pending.length;
+
+        data.features.forEach(f => {
+            const coords = f.geometry.coordinates;
+            const props  = f.properties;
+
+            // Color by status
+            const isPending  = props.status === 'pending';
+            const isVerified = props.status === 'verified';
+            const bgColor = isPending ? '#e74c3c' : isVerified ? '#27ae60' : '#7f8c8d';
+            const iconName = isPending ? 'ph-warning' : isVerified ? 'ph-check-circle' : 'ph-x-circle';
+
+            const icon = L.divIcon({
+                html: `
+                    <div class="laporan-marker-wrap" style="
+                        background: ${bgColor};
+                        width: 36px; height: 36px;
+                        border-radius: 50%;
+                        display: flex; align-items: center; justify-content: center;
+                        font-size: 18px; color: white;
+                        border: 3px solid white;
+                        box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+                        ${isPending ? 'animation: pulse-warning 2s ease-in-out infinite;' : ''}
+                    ">
+                        <i class="ph-fill ${iconName}"></i>
+                    </div>`,
+                className: '',
+                iconSize: [36, 36],
+                iconAnchor: [18, 18]
+            });
+
+            const dateStr = new Date(props.tanggal).toLocaleDateString('id-ID', {
+                day: 'numeric', month: 'short', year: 'numeric'
+            });
+            const statusLabel = isPending ? '⏳ Menunggu Verifikasi' : isVerified ? '✅ Terverifikasi' : '❌ Ditolak';
+
+            L.marker([coords[1], coords[0]], { icon })
+                .bindPopup(`
+                    <div style="min-width:200px; font-family:inherit;">
+                        <div style="font-weight:800; font-size:13px; color:#e74c3c; margin-bottom:8px;
+                            display:flex; align-items:center; gap:5px;">
+                            <i class="ph-fill ph-warning-octagon"></i> Laporan Kasus
+                        </div>
+                        <div style="font-weight:700; font-size:12px; margin-bottom:4px;">${props.judul}</div>
+                        <div style="font-size:11px; color:#666; margin-bottom:6px;">
+                            👤 ${props.pelapor} &nbsp;|&nbsp; 📅 ${dateStr}
+                        </div>
+                        <div style="font-size:11px; background:#f8f8f8; padding:8px; border-radius:6px; margin-bottom:8px; color:#333;">
+                            ${props.deskripsi}
+                        </div>
+                        <div style="font-size:10px; font-weight:700;">${statusLabel}</div>
+                    </div>
+                `, { maxWidth: 280 })
+                .addTo(laporanLayer);
+        });
+
+    } catch (err) {
+        console.warn('Laporan data tidak tersedia:', err.message);
     }
 }
 
@@ -456,6 +556,18 @@ function setupEventListeners() {
             map.removeLayer(faskesLayer);
         }
     });
+
+    // Toggle laporan
+    const toggleLaporan = document.getElementById('toggle-laporan');
+    if (toggleLaporan) {
+        toggleLaporan.addEventListener('change', function () {
+            if (this.checked) {
+                map.addLayer(laporanLayer);
+            } else {
+                map.removeLayer(laporanLayer);
+            }
+        });
+    }
 }
 
 
@@ -474,7 +586,8 @@ async function initApp() {
         loadWilayah(),
         loadPosyandu(),
         loadFaskes(),
-        loadStatistik()
+        loadStatistik(),
+        loadLaporan()
     ]);
 
     console.log('🗺 WebGIS Stunting — Aplikasi siap.');

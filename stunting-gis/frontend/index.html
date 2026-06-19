@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,13 +15,15 @@
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-  <!-- jsPDF + AutoTable (for PDF export) -->
+  <!-- jsPDF + AutoTable -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <!-- Custom styles -->
-  <link rel="stylesheet" href="css\style.css">
-  <link rel="stylesheet" href="css\ai-csv.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ai-csv.css">
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 
 <body>
@@ -31,15 +33,15 @@
      ============================================================ -->
 <nav class="navbar">
 
-  <!-- Brand (aligns with nav-sidebar width) -->
+  <!-- Brand -->
   <div class="navbar-brand" id="navbar-brand">
-    <span class="brand-icon">🗺️</span>
+    <i class="ph-fill ph-map-trifold brand-icon" style="font-size: 28px; color: var(--accent);"></i>
     <div class="brand-text">
       <div class="brand-name">SIG Stunting</div>
       <div class="brand-sub">Kresnomulyo Barat</div>
     </div>
     <button class="nav-collapse-btn" id="nav-collapse-btn" onclick="NavSidebar.toggle()" title="Toggle sidebar">
-      ←
+      <i class="ph ph-list" style="font-size: 16px;"></i>
     </button>
   </div>
 
@@ -52,13 +54,13 @@
   <!-- Right actions -->
   <div class="navbar-actions">
     <button class="nav-action-btn btn-pdf" onclick="PDFExport.exportPDF()" title="Export Laporan PDF">
-      📄 Export PDF
+      <i class="ph ph-file-pdf"></i> Export PDF
     </button>
     <button class="nav-action-btn btn-csv" onclick="CSVHandler.exportCSV()" title="Export Data CSV">
-      📊 Export CSV
+      <i class="ph ph-file-csv"></i> Export CSV
     </button>
     <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="Theme.toggle()">
-      <span>🌙</span> Dark Mode
+      <i class="ph-fill ph-moon"></i> Dark Mode
     </button>
     <div class="navbar-user">
       <div class="user-avatar">P</div>
@@ -76,73 +78,49 @@
 <div class="app-wrapper" id="app-wrapper">
 
   <!-- ========================================================
-       NAV SIDEBAR (kiri — navigasi halaman)
+       NAV SIDEBAR
        ======================================================== -->
   <aside class="nav-sidebar" id="nav-sidebar">
 
     <div class="nav-section-label">Menu Utama</div>
 
     <a class="nav-item active" href="index.html">
-      <span class="nav-icon">🏠</span>
+      <i class="ph ph-house nav-icon"></i>
       <span class="nav-label">Dashboard Peta</span>
     </a>
     <a class="nav-item" href="analysis.html">
-      <span class="nav-icon">📊</span>
+      <i class="ph ph-chart-bar nav-icon"></i>
       <span class="nav-label">Analisis Wilayah</span>
     </a>
-    <a class="nav-item" href="facilities.html">
-      <span class="nav-icon">🏥</span>
-      <span class="nav-label">Fasilitas Kesehatan</span>
-    </a>
+
 
     <div class="nav-divider"></div>
     <div class="nav-section-label">Laporan</div>
 
     <a class="nav-item" href="reports.html">
-      <span class="nav-icon">📋</span>
+      <i class="ph ph-clipboard-text nav-icon"></i>
       <span class="nav-label">Laporan Kasus</span>
-      <span class="nav-badge">5</span>
+      <span class="nav-badge" id="sidebar-badge-laporan" style="display:none;">0</span>
     </a>
     <a class="nav-item" href="verification.html">
-      <span class="nav-icon">✅</span>
+      <i class="ph ph-check-circle nav-icon"></i>
       <span class="nav-label">Verifikasi Laporan</span>
+      <span class="nav-badge" id="sidebar-badge-verifikasi" style="display:none;">0</span>
     </a>
 
     <div class="nav-divider"></div>
     <div class="nav-section-label">Data</div>
 
-    <a class="nav-item" href="indicators.html">
-      <span class="nav-icon">📈</span>
-      <span class="nav-label">Data &amp; Indikator</span>
+    <a class="nav-item" href="import.html" id="nav-import">
+      <i class="ph ph-upload nav-icon"></i>
+      <span class="nav-label">Import Data CSV</span>
     </a>
 
-    <!-- CSV Import shortcut in nav -->
-    <button class="nav-item" onclick="CSVHandler.triggerImport()" style="width:calc(100% - 16px)">
-      <span class="nav-icon">📂</span>
-      <span class="nav-label">Import Data CSV</span>
-    </button>
-
-    <div class="nav-divider"></div>
-
-    <div class="nav-footer">
-      <a class="nav-item" href="settings.html">
-        <span class="nav-icon">⚙️</span>
-        <span class="nav-label">Pengaturan</span>
-      </a>
-      <a class="nav-item" href="help.html">
-        <span class="nav-icon">❓</span>
-        <span class="nav-label">Bantuan</span>
-      </a>
-      <a class="nav-item" href="#" style="color:var(--red)" onclick="return confirm('Keluar dari aplikasi?')">
-        <span class="nav-icon">🚪</span>
-        <span class="nav-label">Keluar</span>
-      </a>
-    </div>
 
   </aside>
 
   <!-- ========================================================
-       CONTENT AREA (3 panel: layer | map | info)
+       CONTENT AREA
        ======================================================== -->
   <div class="content-area">
 
@@ -151,7 +129,7 @@
 
       <!-- Stats 2x2 -->
       <div>
-        <div class="section-title"><span class="icon">📊</span> Ringkasan Data</div>
+        <div class="section-title"><i class="ph-fill ph-chart-pie-slice icon"></i> Ringkasan Data</div>
         <div class="stats-grid">
           <div class="stat-card card-balita">
             <div class="stat-val" id="val-balita">—</div>
@@ -174,7 +152,7 @@
 
       <!-- Indikator select -->
       <div>
-        <div class="section-title"><span class="icon">🎯</span> Indikator Peta</div>
+        <div class="section-title"><i class="ph-fill ph-target icon"></i> Indikator Peta</div>
         <select class="select-gis" id="select-indikator">
           <option value="prev_stunt">Prevalensi Stunting (%)</option>
           <option value="air_bersih">Akses Air Bersih (%)</option>
@@ -185,26 +163,37 @@
 
       <!-- Layer toggles -->
       <div>
-        <div class="section-title"><span class="icon">📍</span> Layer Titik</div>
+        <div class="section-title"><i class="ph-fill ph-map-pin icon"></i> Layer Titik</div>
         <div class="toggle-row">
-          <span class="toggle-label">📍 Posyandu</span>
+          <span class="toggle-label"><i class="ph-fill ph-map-pin" style="color:#3498db; margin-right:4px; font-size: 14px;"></i> Posyandu</span>
           <label class="toggle-switch">
             <input type="checkbox" id="toggle-posyandu" checked>
             <span class="toggle-slider"></span>
           </label>
         </div>
         <div class="toggle-row">
-          <span class="toggle-label">🏥 Fasilitas Kesehatan</span>
+          <span class="toggle-label"><i class="ph-fill ph-hospital" style="color:#27ae60; margin-right:4px; font-size: 14px;"></i> Fasilitas Kesehatan</span>
           <label class="toggle-switch">
-            <input type="checkbox" id="toggle-faskes">
+            <input type="checkbox" id="toggle-faskes" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label" style="display:flex; align-items:center; gap:4px;">
+            <i class="ph-fill ph-warning-octagon" style="color:var(--red); font-size: 14px;"></i>
+            Laporan Kasus
+            <span id="laporan-count-badge" style="background:var(--red); color:white; font-size:9px; font-weight:800; padding:1px 6px; border-radius:20px; line-height:16px; min-width:16px; text-align:center;">0</span>
+          </span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-laporan" checked>
             <span class="toggle-slider"></span>
           </label>
         </div>
       </div>
 
-      <!-- Prioritas kerentanan -->
+      <!-- Kerentanan wilayah -->
       <div>
-        <div class="section-title"><span class="icon">⚠️</span> Prioritas Kerentanan</div>
+        <div class="section-title"><i class="ph-fill ph-warning-circle icon"></i> Prioritas Kerentanan</div>
         <div class="rentan-list" id="list-rentan">
           <div class="loading-text">Memuat data...</div>
         </div>
@@ -212,30 +201,28 @@
 
       <!-- Legenda -->
       <div>
-        <div class="section-title"><span class="icon">🎨</span> Legenda Stunting</div>
+        <div class="section-title"><i class="ph-fill ph-palette icon"></i> Legenda Stunting</div>
         <div class="legend-container">
-          <div class="legend-item"><div class="legend-box" style="background:#ffffcc"></div><span>Rendah (&lt;10%)</span></div>
-          <div class="legend-item"><div class="legend-box" style="background:#fed976"></div><span>Sedang (10–20%)</span></div>
-          <div class="legend-item"><div class="legend-box" style="background:#fd8d3c"></div><span>Tinggi (20–30%)</span></div>
-          <div class="legend-item"><div class="legend-box" style="background:#bd0026"></div><span>Sangat Tinggi (≥30%)</span></div>
+          <div class="legend-item">
+            <div class="legend-box legend-box-rendah"></div>
+            <span>Rendah (&lt;10%)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-box legend-box-sedang"></div>
+            <span>Sedang (10–20%)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-box legend-box-tinggi"></div>
+            <span>Tinggi (20–30%)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-box legend-box-sangat"></div>
+            <span>Sangat Tinggi (≥30%)</span>
+          </div>
         </div>
       </div>
 
-      <!-- CSV Import (dalam sidebar) -->
-      <div class="csv-section">
-        <div class="section-title"><span class="icon">📁</span> Import Data</div>
-        <div class="csv-dropzone" id="csv-dropzone">
-          <div class="dz-icon">📂</div>
-          <p>Drag &amp; drop CSV<br>atau klik untuk pilih file</p>
-          <div class="dz-hint">kode_wil · jml_balita · jml_stunt</div>
-        </div>
-        <input type="file" id="csv-file-input" accept=".csv">
-        <div class="csv-btn-group" style="margin-top:6px">
-          <button class="csv-btn csv-btn-import" onclick="CSVHandler.triggerImport()">⬆️ Import CSV Baru</button>
-          <button class="csv-btn csv-btn-template" onclick="CSVHandler.downloadTemplate()">📋 Download Template</button>
-        </div>
-        <div class="csv-status" id="csv-status"></div>
-      </div>
+
 
     </aside>
 
@@ -245,159 +232,129 @@
       <div class="loading-overlay" id="loading-overlay"><div class="spinner"></div></div>
       <div class="status-msg" id="status-msg"></div>
 
-      <!-- AI FAB -->
-      <button class="ai-fab" onclick="AIChat.toggle()" title="Tanya AI Analyst">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="3"/>
-          <circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/>
-          <circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/>
-          <path d="M8.5 15s1.5 1.5 3.5 1.5 3.5-1.5 3.5-1.5"/>
-        </svg>
-        ✨ Tanya AI
-      </button>
+      <!-- Map controls bar — zoom focus -->
+      <div class="map-controls-bar" id="map-controls-bar">
+        <button class="map-ctrl-btn" onclick="MapControls.zoomIn()" title="Perbesar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="map-ctrl-btn" onclick="MapControls.zoomOut()" title="Perkecil">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="map-ctrl-divider"></div>
+        <button class="map-ctrl-btn" onclick="MapControls.fitBounds()" title="Fit ke wilayah">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+        </button>
+        <button class="map-ctrl-btn" onclick="MapControls.myLocation()" title="Lokasi saya" id="btn-location">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        </button>
+      </div>
+
+
     </div>
 
     <!-- === INFO PANEL (kanan) === -->
     <aside class="info-panel" id="info-panel">
-      <div class="section-title"><span class="icon">📋</span> Detail Wilayah</div>
+      <div class="section-title"><i class="ph-fill ph-info icon"></i> Detail Wilayah</div>
       <div id="detail-content">
         <div class="detail-placeholder">
-          <div class="icon-big">🗺️</div>
+          <div class="icon-big"><i class="ph-fill ph-map-trifold"></i></div>
           <p>Klik wilayah di peta<br>untuk melihat detail informasi</p>
         </div>
       </div>
     </aside>
 
-  </div><!-- /content-area -->
-</div><!-- /app-wrapper -->
-
-<!-- ============================================================
-     AI CHAT PANEL
-     ============================================================ -->
-<div class="ai-panel-overlay" id="ai-overlay"></div>
-<div class="ai-panel" id="ai-panel">
-  <div class="ai-panel-header">
-    <div class="ai-panel-title">
-      <div class="ai-panel-icon">✨</div>
-      <div>
-        <div class="ai-panel-name">AI Analyst Stunting</div>
-        <div class="ai-panel-sub">
-          Powered by Claude &nbsp;
-          <span class="ai-data-pill" id="ai-data-pill">Menunggu data...</span>
-        </div>
-      </div>
-    </div>
-    <div style="display:flex;gap:5px;align-items:center">
-      <button class="ai-close-btn" onclick="AIChat.clearChat()" title="Hapus riwayat">🗑</button>
-      <button class="ai-close-btn" onclick="AIChat.close()">✕</button>
-    </div>
-  </div>
-
-  <div class="ai-messages" id="ai-messages">
-    <div class="ai-welcome">
-      <div class="ai-welcome-icon">✨</div>
-      <h4>AI Analyst siap membantu!</h4>
-      <p>Tanyakan apapun tentang data stunting di Kresnomulyo Barat — analisis wilayah, faktor risiko, rekomendasi intervensi, atau ringkasan eksekutif untuk laporan.</p>
-    </div>
-  </div>
-
-  <div class="ai-quick-section">
-    <div class="ai-quick-label">💡 Pertanyaan cepat</div>
-    <div class="ai-quick-chips">
-      <button class="ai-chip" onclick="AIChat.quickPrompt('Wilayah mana yang paling berisiko tinggi dan mengapa? Sebutkan angka spesifiknya.')">🎯 Wilayah paling berisiko</button>
-      <button class="ai-chip" onclick="AIChat.quickPrompt('Berikan rekomendasi intervensi prioritas untuk 3 wilayah teratas berdasarkan skor kerentanan.')">💊 Rekomendasi intervensi</button>
-      <button class="ai-chip" onclick="AIChat.quickPrompt('Analisis faktor utama penyebab tingginya stunting: sanitasi, air bersih, atau kemiskinan? Mana yang paling berpengaruh?')">🔍 Faktor risiko utama</button>
-      <button class="ai-chip" onclick="AIChat.quickPrompt('Buat ringkasan eksekutif kondisi stunting di Pekon Kresnomulyo Barat untuk laporan pemerintah.')">📋 Ringkasan eksekutif</button>
-      <button class="ai-chip" onclick="AIChat.quickPrompt('Hitung berapa anak yang perlu intervensi jika target prevalensi diturunkan ke 10% di setiap wilayah.')">🧮 Hitung target</button>
-    </div>
-  </div>
-
-  <div class="ai-input-row">
-    <input type="text" class="ai-text-input" id="ai-input"
-           placeholder="Tanyakan tentang data stunting..." autocomplete="off">
-    <button class="ai-send-btn" id="ai-send-btn" onclick="AIChat.send()">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      Kirim
-    </button>
   </div>
 </div>
 
-<!-- ============================================================
-     CSV PREVIEW MODAL
-     ============================================================ -->
-<div class="csv-modal-backdrop" id="csv-modal-backdrop">
-  <div class="csv-modal">
-    <div class="csv-modal-header">
-      <div>
-        <h3>📊 Preview Import CSV</h3>
-        <span>Periksa data sebelum diterapkan ke peta</span>
-      </div>
-      <button class="ai-close-btn" onclick="CSVHandler.closePreviewModal()">✕</button>
-    </div>
-    <div class="csv-modal-body">
-      <div class="csv-summary">
-        <div class="csv-summary-card matched">
-          <div class="csv-summary-val" id="csv-count-matched">0</div>
-          <div class="csv-summary-lbl">✅ Wilayah Cocok</div>
-        </div>
-        <div class="csv-summary-card new-rows">
-          <div class="csv-summary-val" id="csv-count-new">0</div>
-          <div class="csv-summary-lbl">🔄 Diperbarui</div>
-        </div>
-        <div class="csv-summary-card skipped">
-          <div class="csv-summary-val" id="csv-count-skip">0</div>
-          <div class="csv-summary-lbl">⚠️ Dilewati</div>
-        </div>
-      </div>
-      <div id="csv-skip-info" style="display:none;font-size:11px;padding:7px 10px;border-radius:7px;margin-bottom:10px;font-weight:500;line-height:1.5;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber)"></div>
-      <div style="overflow-x:auto">
-        <table class="csv-preview-table">
-          <thead>
-            <tr>
-              <th>Nama Wilayah</th><th>Balita</th><th>Stunting</th>
-              <th>Prevalensi</th><th>Kategori</th><th>Kerentanan</th>
-            </tr>
-          </thead>
-          <tbody id="csv-preview-tbody">
-            <tr><td colspan="6" style="text-align:center;color:var(--text-4);padding:14px">Memuat preview...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="csv-modal-footer">
-      <button class="csv-cancel-btn" onclick="CSVHandler.closePreviewModal()">Batal</button>
-      <button class="csv-apply-btn" onclick="CSVHandler.applyImport()">✅ Terapkan ke Peta</button>
-    </div>
-  </div>
-</div>
 
 <!-- ============================================================
-     SCRIPTS — urutan penting
+     SCRIPTS
      ============================================================ -->
 <script src="js/theme.js"></script>
 <script src="js/map.js"></script>
-<script src="js/ai-chat.js"></script>
-<script src="js/csv-handler.js"></script>
 <script src="js/pdf-export.js"></script>
 
 <script>
   // Nav sidebar collapse toggle
   const NavSidebar = {
     toggle() {
-      const wrapper = document.getElementById('app-wrapper');
-      const sidebar = document.getElementById('nav-sidebar');
-      const btn     = document.getElementById('nav-collapse-btn');
-      const brand   = document.getElementById('navbar-brand');
+      const wrapper  = document.getElementById('app-wrapper');
+      const sidebar  = document.getElementById('nav-sidebar');
+      const btn      = document.getElementById('nav-collapse-btn');
+      const brand    = document.getElementById('navbar-brand');
       const isCollapsed = sidebar.classList.toggle('collapsed');
       wrapper.classList.toggle('nav-collapsed', isCollapsed);
-      btn.textContent   = isCollapsed ? '→' : '←';
-      btn.title         = isCollapsed ? 'Buka sidebar' : 'Tutup sidebar';
+      btn.innerHTML = isCollapsed ? '<i class="ph ph-list" style="font-size: 16px;"></i>' : '<i class="ph ph-list" style="font-size: 16px;"></i>';
+      btn.title       = isCollapsed ? 'Buka sidebar' : 'Tutup sidebar';
     }
   };
 
-  // Init theme on load
+  // Map controls (zoom in/out/fit) — wraps Leaflet map
+  const MapControls = {
+    _map() { return window._leafletMap || null; },
+    zoomIn()  { const m = this._map(); if (m) m.zoomIn(); },
+    zoomOut() { const m = this._map(); if (m) m.zoomOut(); },
+    fitBounds() {
+      const m = this._map();
+      if (!m) return;
+      // Use GeoJSON layer bounds if available, else reset view
+      if (window._geojsonLayer) {
+        m.fitBounds(window._geojsonLayer.getBounds(), { padding: [24, 24] });
+      } else {
+        m.setZoom(m.getZoom() - 1);
+      }
+    },
+    myLocation() {
+      const btn = document.getElementById('btn-location');
+      if (!navigator.geolocation) return;
+      btn && btn.classList.add('active');
+      navigator.geolocation.getCurrentPosition(pos => {
+        const m = this._map();
+        if (m) m.setView([pos.coords.latitude, pos.coords.longitude], 15);
+        btn && btn.classList.remove('active');
+      }, () => {
+        btn && btn.classList.remove('active');
+      });
+    }
+  };
+
+  // Init theme
   Theme.init();
 </script>
+
+<!-- Map controls styling -->
+<style>
+.map-controls-bar {
+  position: absolute;
+  top: 14px; right: 14px;
+  z-index: 800;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(6px);
+}
+.map-ctrl-btn {
+  width: 38px; height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
+}
+.map-ctrl-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.map-ctrl-btn.active { color: var(--accent); }
+.map-ctrl-divider { height: 1px; background: var(--border); margin: 0 6px; }
+</style>
+
+<script src="js/shared.js"></script>
 
 </body>
 </html>
