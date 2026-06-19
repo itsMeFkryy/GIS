@@ -300,13 +300,13 @@ async function loadPosyandu() {
             "features": [
                 {
                     "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [104.975, -5.370]},
-                    "properties": {"nama": "Posyandu Mawar", "alamat": "Dusun 1"}
+                    "geometry": {"type": "Point", "coordinates": [104.914883, -5.425924]},
+                    "properties": {"nama": "Posyandu Karang Anyar", "alamat": "Dusun 1 - Karang Anyar"}
                 },
                 {
                     "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [104.977, -5.368]},
-                    "properties": {"nama": "Posyandu Melati", "alamat": "Dusun 2"}
+                    "geometry": {"type": "Point", "coordinates": [104.906920, -5.423204]},
+                    "properties": {"nama": "Posyandu Sumber Sari", "alamat": "Dusun 2 - Sumber Sari"}
                 }
             ]
         };
