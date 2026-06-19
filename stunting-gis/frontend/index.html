@@ -1,157 +1,403 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="WebGIS Pemetaan dan Analisis Persebaran Stunting di Pekon Kresnomulyo Barat, Kecamatan Ambarawa, Kabupaten Pringsewu, Provinsi Lampung">
-    <title>WebGIS Stunting — Pekon Kresnomulyo Barat, Pringsewu</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebGIS Stunting — Pekon Kresnomulyo Barat</title>
 
-    <!-- Leaflet 1.9.4 -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <!-- Bootstrap 5.3 (CSS only, untuk utilitas) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap utilities -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <!-- Chart.js 4.4 -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css">
+  <!-- jsPDF + AutoTable (for PDF export) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="css\style.css">
+  <link rel="stylesheet" href="css\ai-csv.css">
 </head>
+
 <body>
 
 <!-- ============================================================
-     NAVBAR ATAS
+     TOP NAVBAR
      ============================================================ -->
-<nav class="navbar-gis">
-    <div class="navbar-brand">
-        <span class="emoji">🗺</span>
-        WebGIS Stunting — Pekon Kresnomulyo Barat, Pringsewu
+<nav class="navbar">
+
+  <!-- Brand (aligns with nav-sidebar width) -->
+  <div class="navbar-brand" id="navbar-brand">
+    <span class="brand-icon">🗺️</span>
+    <div class="brand-text">
+      <div class="brand-name">SIG Stunting</div>
+      <div class="brand-sub">Kresnomulyo Barat</div>
     </div>
-    <span class="navbar-sub">Kec. Ambarawa • Kab. Pringsewu • Prov. Lampung</span>
+    <button class="nav-collapse-btn" id="nav-collapse-btn" onclick="NavSidebar.toggle()" title="Toggle sidebar">
+      ←
+    </button>
+  </div>
+
+  <!-- Center title -->
+  <div class="navbar-title">
+    <div class="ntitle">Sistem Informasi Geografis</div>
+    <div class="nsubtitle">Persebaran Kasus Stunting — Kab. Pringsewu</div>
+  </div>
+
+  <!-- Right actions -->
+  <div class="navbar-actions">
+    <button class="nav-action-btn btn-pdf" onclick="PDFExport.exportPDF()" title="Export Laporan PDF">
+      📄 Export PDF
+    </button>
+    <button class="nav-action-btn btn-csv" onclick="CSVHandler.exportCSV()" title="Export Data CSV">
+      📊 Export CSV
+    </button>
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="Theme.toggle()">
+      <span>🌙</span> Dark Mode
+    </button>
+    <div class="navbar-user">
+      <div class="user-avatar">P</div>
+      <div>
+        <div class="user-name">Petugas</div>
+        <div class="user-role">Admin</div>
+      </div>
+    </div>
+  </div>
 </nav>
 
 <!-- ============================================================
-     MAIN LAYOUT: 3 PANEL
+     APP WRAPPER
      ============================================================ -->
-<div class="main-container">
+<div class="app-wrapper" id="app-wrapper">
 
-    <!-- === SIDEBAR KIRI === -->
-    <aside class="sidebar" id="sidebar">
+  <!-- ========================================================
+       NAV SIDEBAR (kiri — navigasi halaman)
+       ======================================================== -->
+  <aside class="nav-sidebar" id="nav-sidebar">
 
-        <!-- Statistik Grid 2x2 -->
-        <div>
-            <div class="section-title"><span class="icon">📊</span> Ringkasan Data</div>
-            <div class="stats-grid">
-                <div class="stat-card card-balita" id="stat-balita">
-                    <div class="stat-val" id="val-balita">—</div>
-                    <div class="stat-lbl">Total Balita</div>
-                </div>
-                <div class="stat-card card-stunting" id="stat-stunting">
-                    <div class="stat-val" id="val-stunting">—</div>
-                    <div class="stat-lbl">Stunting</div>
-                </div>
-                <div class="stat-card card-persen" id="stat-persen">
-                    <div class="stat-val" id="val-persen">—</div>
-                    <div class="stat-lbl">Prevalensi</div>
-                </div>
-                <div class="stat-card card-wilayah" id="stat-wilayah">
-                    <div class="stat-val" id="val-wilayah">—</div>
-                    <div class="stat-lbl">Wilayah</div>
-                </div>
-            </div>
-        </div>
+    <div class="nav-section-label">Menu Utama</div>
 
-        <!-- Select Indikator -->
-        <div class="form-section">
-            <div class="section-title"><span class="icon">🎯</span> Indikator Peta</div>
-            <select class="select-gis" id="select-indikator">
-                <option value="prev_stunt">Prevalensi Stunting (%)</option>
-                <option value="air_bersih">Akses Air Bersih (%)</option>
-                <option value="sanitasi">Sanitasi Layak (%)</option>
-                <option value="sk_rentan">Skor Kerentanan</option>
-            </select>
-        </div>
+    <a class="nav-item active" href="index.html">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Dashboard Peta</span>
+    </a>
+    <a class="nav-item" href="analysis.html">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Analisis Wilayah</span>
+    </a>
+    <a class="nav-item" href="facilities.html">
+      <span class="nav-icon">🏥</span>
+      <span class="nav-label">Fasilitas Kesehatan</span>
+    </a>
 
-        <!-- Toggle Posyandu & Faskes -->
-        <div class="form-section">
-            <div class="section-title"><span class="icon">📍</span> Layer Titik</div>
-            <div class="toggle-row">
-                <span class="toggle-label">📍 Posyandu</span>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="toggle-posyandu" checked>
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-            <div class="toggle-row">
-                <span class="toggle-label">🏥 Fasilitas Kesehatan</span>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="toggle-faskes">
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-        </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">Laporan</div>
 
-        <!-- List Prioritas Kerentanan -->
-        <div>
-            <div class="section-title"><span class="icon">⚠️</span> Prioritas Kerentanan</div>
-            <div class="rentan-list" id="list-rentan">
-                <div class="loading-text">Memuat data...</div>
-            </div>
-        </div>
+    <a class="nav-item" href="reports.html">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">Laporan Kasus</span>
+      <span class="nav-badge">5</span>
+    </a>
+    <a class="nav-item" href="verification.html">
+      <span class="nav-icon">✅</span>
+      <span class="nav-label">Verifikasi Laporan</span>
+    </a>
 
-        <!-- Legenda Warna Stunting -->
-        <div>
-            <div class="section-title"><span class="icon">🎨</span> Legenda Stunting</div>
-            <div class="legend-container">
-                <div class="legend-item">
-                    <div class="legend-box" style="background:#ffffcc"></div>
-                    <span>Rendah (&lt; 10%)</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-box" style="background:#fed976"></div>
-                    <span>Sedang (10% – 20%)</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-box" style="background:#fd8d3c"></div>
-                    <span>Tinggi (20% – 30%)</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-box" style="background:#bd0026"></div>
-                    <span>Sangat Tinggi (≥ 30%)</span>
-                </div>
-            </div>
-        </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">Data</div>
 
-    </aside>
+    <a class="nav-item" href="indicators.html">
+      <span class="nav-icon">📈</span>
+      <span class="nav-label">Data &amp; Indikator</span>
+    </a>
 
-    <!-- === PETA (TENGAH) === -->
-    <div class="map-container">
-        <div id="map"></div>
-        <!-- Loading overlay -->
-        <div class="loading-overlay" id="loading-overlay">
-            <div class="spinner"></div>
-        </div>
-        <!-- Status message -->
-        <div class="status-msg" id="status-msg"></div>
+    <!-- CSV Import shortcut in nav -->
+    <button class="nav-item" onclick="CSVHandler.triggerImport()" style="width:calc(100% - 16px)">
+      <span class="nav-icon">📂</span>
+      <span class="nav-label">Import Data CSV</span>
+    </button>
+
+    <div class="nav-divider"></div>
+
+    <div class="nav-footer">
+      <a class="nav-item" href="settings.html">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Pengaturan</span>
+      </a>
+      <a class="nav-item" href="help.html">
+        <span class="nav-icon">❓</span>
+        <span class="nav-label">Bantuan</span>
+      </a>
+      <a class="nav-item" href="#" style="color:var(--red)" onclick="return confirm('Keluar dari aplikasi?')">
+        <span class="nav-icon">🚪</span>
+        <span class="nav-label">Keluar</span>
+      </a>
     </div>
 
-    <!-- === PANEL INFO KANAN === -->
-    <aside class="info-panel" id="info-panel">
-        <div class="section-title"><span class="icon">📋</span> Detail Wilayah</div>
-        <div id="detail-content">
-            <div class="detail-placeholder">
-                <div class="icon-big">🗺</div>
-                <p>Klik wilayah di peta<br>untuk melihat detail informasi</p>
-            </div>
+  </aside>
+
+  <!-- ========================================================
+       CONTENT AREA (3 panel: layer | map | info)
+       ======================================================== -->
+  <div class="content-area">
+
+    <!-- === LAYER SIDEBAR === -->
+    <aside class="sidebar" id="sidebar">
+
+      <!-- Stats 2x2 -->
+      <div>
+        <div class="section-title"><span class="icon">📊</span> Ringkasan Data</div>
+        <div class="stats-grid">
+          <div class="stat-card card-balita">
+            <div class="stat-val" id="val-balita">—</div>
+            <div class="stat-lbl">Total Balita</div>
+          </div>
+          <div class="stat-card card-stunting">
+            <div class="stat-val" id="val-stunting">—</div>
+            <div class="stat-lbl">Stunting</div>
+          </div>
+          <div class="stat-card card-persen">
+            <div class="stat-val" id="val-persen">—</div>
+            <div class="stat-lbl">Prevalensi</div>
+          </div>
+          <div class="stat-card card-wilayah">
+            <div class="stat-val" id="val-wilayah">—</div>
+            <div class="stat-lbl">Wilayah</div>
+          </div>
         </div>
+      </div>
+
+      <!-- Indikator select -->
+      <div>
+        <div class="section-title"><span class="icon">🎯</span> Indikator Peta</div>
+        <select class="select-gis" id="select-indikator">
+          <option value="prev_stunt">Prevalensi Stunting (%)</option>
+          <option value="air_bersih">Akses Air Bersih (%)</option>
+          <option value="sanitasi">Sanitasi Layak (%)</option>
+          <option value="sk_rentan">Skor Kerentanan</option>
+        </select>
+      </div>
+
+      <!-- Layer toggles -->
+      <div>
+        <div class="section-title"><span class="icon">📍</span> Layer Titik</div>
+        <div class="toggle-row">
+          <span class="toggle-label">📍 Posyandu</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-posyandu" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">🏥 Fasilitas Kesehatan</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-faskes">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Prioritas kerentanan -->
+      <div>
+        <div class="section-title"><span class="icon">⚠️</span> Prioritas Kerentanan</div>
+        <div class="rentan-list" id="list-rentan">
+          <div class="loading-text">Memuat data...</div>
+        </div>
+      </div>
+
+      <!-- Legenda -->
+      <div>
+        <div class="section-title"><span class="icon">🎨</span> Legenda Stunting</div>
+        <div class="legend-container">
+          <div class="legend-item"><div class="legend-box" style="background:#ffffcc"></div><span>Rendah (&lt;10%)</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#fed976"></div><span>Sedang (10–20%)</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#fd8d3c"></div><span>Tinggi (20–30%)</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#bd0026"></div><span>Sangat Tinggi (≥30%)</span></div>
+        </div>
+      </div>
+
+      <!-- CSV Import (dalam sidebar) -->
+      <div class="csv-section">
+        <div class="section-title"><span class="icon">📁</span> Import Data</div>
+        <div class="csv-dropzone" id="csv-dropzone">
+          <div class="dz-icon">📂</div>
+          <p>Drag &amp; drop CSV<br>atau klik untuk pilih file</p>
+          <div class="dz-hint">kode_wil · jml_balita · jml_stunt</div>
+        </div>
+        <input type="file" id="csv-file-input" accept=".csv">
+        <div class="csv-btn-group" style="margin-top:6px">
+          <button class="csv-btn csv-btn-import" onclick="CSVHandler.triggerImport()">⬆️ Import CSV Baru</button>
+          <button class="csv-btn csv-btn-template" onclick="CSVHandler.downloadTemplate()">📋 Download Template</button>
+        </div>
+        <div class="csv-status" id="csv-status"></div>
+      </div>
+
     </aside>
 
+    <!-- === MAP === -->
+    <div class="map-container">
+      <div id="map"></div>
+      <div class="loading-overlay" id="loading-overlay"><div class="spinner"></div></div>
+      <div class="status-msg" id="status-msg"></div>
+
+      <!-- AI FAB -->
+      <button class="ai-fab" onclick="AIChat.toggle()" title="Tanya AI Analyst">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/>
+          <path d="M8.5 15s1.5 1.5 3.5 1.5 3.5-1.5 3.5-1.5"/>
+        </svg>
+        ✨ Tanya AI
+      </button>
+    </div>
+
+    <!-- === INFO PANEL (kanan) === -->
+    <aside class="info-panel" id="info-panel">
+      <div class="section-title"><span class="icon">📋</span> Detail Wilayah</div>
+      <div id="detail-content">
+        <div class="detail-placeholder">
+          <div class="icon-big">🗺️</div>
+          <p>Klik wilayah di peta<br>untuk melihat detail informasi</p>
+        </div>
+      </div>
+    </aside>
+
+  </div><!-- /content-area -->
+</div><!-- /app-wrapper -->
+
+<!-- ============================================================
+     AI CHAT PANEL
+     ============================================================ -->
+<div class="ai-panel-overlay" id="ai-overlay"></div>
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-panel-header">
+    <div class="ai-panel-title">
+      <div class="ai-panel-icon">✨</div>
+      <div>
+        <div class="ai-panel-name">AI Analyst Stunting</div>
+        <div class="ai-panel-sub">
+          Powered by Claude &nbsp;
+          <span class="ai-data-pill" id="ai-data-pill">Menunggu data...</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:5px;align-items:center">
+      <button class="ai-close-btn" onclick="AIChat.clearChat()" title="Hapus riwayat">🗑</button>
+      <button class="ai-close-btn" onclick="AIChat.close()">✕</button>
+    </div>
+  </div>
+
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-welcome">
+      <div class="ai-welcome-icon">✨</div>
+      <h4>AI Analyst siap membantu!</h4>
+      <p>Tanyakan apapun tentang data stunting di Kresnomulyo Barat — analisis wilayah, faktor risiko, rekomendasi intervensi, atau ringkasan eksekutif untuk laporan.</p>
+    </div>
+  </div>
+
+  <div class="ai-quick-section">
+    <div class="ai-quick-label">💡 Pertanyaan cepat</div>
+    <div class="ai-quick-chips">
+      <button class="ai-chip" onclick="AIChat.quickPrompt('Wilayah mana yang paling berisiko tinggi dan mengapa? Sebutkan angka spesifiknya.')">🎯 Wilayah paling berisiko</button>
+      <button class="ai-chip" onclick="AIChat.quickPrompt('Berikan rekomendasi intervensi prioritas untuk 3 wilayah teratas berdasarkan skor kerentanan.')">💊 Rekomendasi intervensi</button>
+      <button class="ai-chip" onclick="AIChat.quickPrompt('Analisis faktor utama penyebab tingginya stunting: sanitasi, air bersih, atau kemiskinan? Mana yang paling berpengaruh?')">🔍 Faktor risiko utama</button>
+      <button class="ai-chip" onclick="AIChat.quickPrompt('Buat ringkasan eksekutif kondisi stunting di Pekon Kresnomulyo Barat untuk laporan pemerintah.')">📋 Ringkasan eksekutif</button>
+      <button class="ai-chip" onclick="AIChat.quickPrompt('Hitung berapa anak yang perlu intervensi jika target prevalensi diturunkan ke 10% di setiap wilayah.')">🧮 Hitung target</button>
+    </div>
+  </div>
+
+  <div class="ai-input-row">
+    <input type="text" class="ai-text-input" id="ai-input"
+           placeholder="Tanyakan tentang data stunting..." autocomplete="off">
+    <button class="ai-send-btn" id="ai-send-btn" onclick="AIChat.send()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      Kirim
+    </button>
+  </div>
 </div>
 
-<!-- Custom JS -->
+<!-- ============================================================
+     CSV PREVIEW MODAL
+     ============================================================ -->
+<div class="csv-modal-backdrop" id="csv-modal-backdrop">
+  <div class="csv-modal">
+    <div class="csv-modal-header">
+      <div>
+        <h3>📊 Preview Import CSV</h3>
+        <span>Periksa data sebelum diterapkan ke peta</span>
+      </div>
+      <button class="ai-close-btn" onclick="CSVHandler.closePreviewModal()">✕</button>
+    </div>
+    <div class="csv-modal-body">
+      <div class="csv-summary">
+        <div class="csv-summary-card matched">
+          <div class="csv-summary-val" id="csv-count-matched">0</div>
+          <div class="csv-summary-lbl">✅ Wilayah Cocok</div>
+        </div>
+        <div class="csv-summary-card new-rows">
+          <div class="csv-summary-val" id="csv-count-new">0</div>
+          <div class="csv-summary-lbl">🔄 Diperbarui</div>
+        </div>
+        <div class="csv-summary-card skipped">
+          <div class="csv-summary-val" id="csv-count-skip">0</div>
+          <div class="csv-summary-lbl">⚠️ Dilewati</div>
+        </div>
+      </div>
+      <div id="csv-skip-info" style="display:none;font-size:11px;padding:7px 10px;border-radius:7px;margin-bottom:10px;font-weight:500;line-height:1.5;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber)"></div>
+      <div style="overflow-x:auto">
+        <table class="csv-preview-table">
+          <thead>
+            <tr>
+              <th>Nama Wilayah</th><th>Balita</th><th>Stunting</th>
+              <th>Prevalensi</th><th>Kategori</th><th>Kerentanan</th>
+            </tr>
+          </thead>
+          <tbody id="csv-preview-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--text-4);padding:14px">Memuat preview...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="csv-modal-footer">
+      <button class="csv-cancel-btn" onclick="CSVHandler.closePreviewModal()">Batal</button>
+      <button class="csv-apply-btn" onclick="CSVHandler.applyImport()">✅ Terapkan ke Peta</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCRIPTS — urutan penting
+     ============================================================ -->
+<script src="js/theme.js"></script>
 <script src="js/map.js"></script>
+<script src="js/ai-chat.js"></script>
+<script src="js/csv-handler.js"></script>
+<script src="js/pdf-export.js"></script>
+
+<script>
+  // Nav sidebar collapse toggle
+  const NavSidebar = {
+    toggle() {
+      const wrapper = document.getElementById('app-wrapper');
+      const sidebar = document.getElementById('nav-sidebar');
+      const btn     = document.getElementById('nav-collapse-btn');
+      const brand   = document.getElementById('navbar-brand');
+      const isCollapsed = sidebar.classList.toggle('collapsed');
+      wrapper.classList.toggle('nav-collapsed', isCollapsed);
+      btn.textContent   = isCollapsed ? '→' : '←';
+      btn.title         = isCollapsed ? 'Buka sidebar' : 'Tutup sidebar';
+    }
+  };
+
+  // Init theme on load
+  Theme.init();
+</script>
 
 </body>
 </html>

@@ -15,7 +15,8 @@ const API_BASE = 'http://localhost:5000/api';
 // === State global ===
 let map, wilayahLayer, posyanduLayer, faskesLayer;
 let currentIndikator = 'prev_stunt';
-let wilayahData = null; // cache GeoJSON
+var wilayahData = null;
+window.wilayahData = null;
 
 // ============================================================
 // INISIALISASI PETA
@@ -29,11 +30,8 @@ function initMap() {
         attributionControl: true
     });
 
-    // Basemap OpenStreetMap
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a> contributors'
-    }).addTo(map);
+    // Basemap tile layer is managed by theme.js
+    Theme.registerMap(map);
 
     // Init layer groups
     posyanduLayer = L.layerGroup().addTo(map);
@@ -90,7 +88,7 @@ function styleWilayah(feature) {
         fillColor: getWarna(nilai, currentIndikator),
         weight: 2,
         opacity: 1,
-        color: 'rgba(255, 255, 255, 0.4)',
+        color: 'rgba(30, 41, 59, 0.35)',
         dashArray: '',
         fillOpacity: 0.7
     };
@@ -100,7 +98,7 @@ function styleWilayah(feature) {
 function highlightStyle() {
     return {
         weight: 3,
-        color: '#fff',
+        color: '#1E293B',
         fillOpacity: 0.9,
         dashArray: ''
     };
@@ -220,6 +218,7 @@ async function loadWilayah() {
         const res = await fetch(`${API_BASE}/wilayah`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         wilayahData = await res.json();
+        window.wilayahData = wilayahData;
         renderWilayah(wilayahData);
         showStatus('✅ Data berhasil dimuat dari API');
 
@@ -231,6 +230,7 @@ async function loadWilayah() {
             const fallback = await fetch('../data/processed/kresnomulyo_webgis.geojson');
             if (!fallback.ok) throw new Error('GeoJSON lokal tidak ditemukan');
             wilayahData = await fallback.json();
+            window.wilayahData = wilayahData;
             renderWilayah(wilayahData);
             showStatus('⚠️ Data dimuat dari file lokal (backend tidak aktif)');
 
