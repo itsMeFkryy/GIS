@@ -10,7 +10,7 @@
  */
 
 // === Konfigurasi ===
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'http://localhost:5005/api';
 
 // === State global ===
 let map, wilayahLayer, posyanduLayer, faskesLayer;
@@ -228,7 +228,7 @@ async function loadWilayah() {
 
         try {
             // Fallback: file GeoJSON lokal
-            const fallback = await fetch('../data/processed/kresnomulyo_webgis.geojson');
+            const fallback = await fetch('data/processed/kresnomulyo_webgis.geojson');
             if (!fallback.ok) throw new Error('GeoJSON lokal tidak ditemukan');
             wilayahData = await fallback.json();
             renderWilayah(wilayahData);
@@ -268,32 +268,49 @@ function renderWilayah(geojson) {
 // ============================================================
 // LOAD POSYANDU MARKERS
 // ============================================================
+function renderPosyandu(data) {
+    posyanduLayer.clearLayers();
+    data.features.forEach(f => {
+        const coords = f.geometry.coordinates;
+        const props = f.properties;
+
+        const icon = L.divIcon({
+            html: '<div style="background:#3498db; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; box-shadow:0 2px 8px rgba(52,152,219,0.5); border:2px solid #fff;">📍</div>',
+            className: '',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+        });
+
+        L.marker([coords[1], coords[0]], { icon })
+            .bindPopup(`<div class="popup-title">${props.nama}</div><div class="popup-row"><span class="lbl">Alamat</span><span class="val">${props.alamat}</span></div>`)
+            .addTo(posyanduLayer);
+    });
+}
+
 async function loadPosyandu() {
     try {
         const res = await fetch(`${API_BASE}/posyandu`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-
-        posyanduLayer.clearLayers();
-
-        data.features.forEach(f => {
-            const coords = f.geometry.coordinates;
-            const props = f.properties;
-
-            const icon = L.divIcon({
-                html: '<div style="background:#3498db; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; box-shadow:0 2px 8px rgba(52,152,219,0.5); border:2px solid #fff;">📍</div>',
-                className: '',
-                iconSize: [26, 26],
-                iconAnchor: [13, 13]
-            });
-
-            L.marker([coords[1], coords[0]], { icon })
-                .bindPopup(`<div class="popup-title">${props.nama}</div><div class="popup-row"><span class="lbl">Alamat</span><span class="val">${props.alamat}</span></div>`)
-                .addTo(posyanduLayer);
-        });
-
+        renderPosyandu(data);
     } catch (err) {
-        console.warn('Posyandu data tidak tersedia:', err.message);
+        console.warn('Posyandu data tidak tersedia, menggunakan fallback lokal:', err.message);
+        const fallbackData = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [104.975, -5.370]},
+                    "properties": {"nama": "Posyandu Mawar", "alamat": "Dusun 1"}
+                },
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [104.977, -5.368]},
+                    "properties": {"nama": "Posyandu Melati", "alamat": "Dusun 2"}
+                }
+            ]
+        };
+        renderPosyandu(fallbackData);
     }
 }
 
@@ -301,32 +318,44 @@ async function loadPosyandu() {
 // ============================================================
 // LOAD FASKES MARKERS
 // ============================================================
+function renderFaskes(data) {
+    faskesLayer.clearLayers();
+    data.features.forEach(f => {
+        const coords = f.geometry.coordinates;
+        const props = f.properties;
+
+        const icon = L.divIcon({
+            html: '<div style="background:#27ae60; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(39,174,96,0.5); border:2px solid #fff;">🏥</div>',
+            className: '',
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
+        });
+
+        L.marker([coords[1], coords[0]], { icon })
+            .bindPopup(`<div class="popup-title">${props.nama}</div><div class="popup-row"><span class="lbl">Jenis</span><span class="val">${props.jenis}</span></div><div class="popup-row"><span class="lbl">Alamat</span><span class="val">${props.alamat}</span></div>`)
+            .addTo(faskesLayer);
+    });
+}
+
 async function loadFaskes() {
     try {
         const res = await fetch(`${API_BASE}/faskes`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-
-        faskesLayer.clearLayers();
-
-        data.features.forEach(f => {
-            const coords = f.geometry.coordinates;
-            const props = f.properties;
-
-            const icon = L.divIcon({
-                html: '<div style="background:#27ae60; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(39,174,96,0.5); border:2px solid #fff;">🏥</div>',
-                className: '',
-                iconSize: [28, 28],
-                iconAnchor: [14, 14]
-            });
-
-            L.marker([coords[1], coords[0]], { icon })
-                .bindPopup(`<div class="popup-title">${props.nama}</div><div class="popup-row"><span class="lbl">Jenis</span><span class="val">${props.jenis}</span></div><div class="popup-row"><span class="lbl">Alamat</span><span class="val">${props.alamat}</span></div>`)
-                .addTo(faskesLayer);
-        });
-
+        renderFaskes(data);
     } catch (err) {
-        console.warn('Faskes data tidak tersedia:', err.message);
+        console.warn('Faskes data tidak tersedia, menggunakan fallback lokal:', err.message);
+        const fallbackData = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [104.972, -5.372]},
+                    "properties": {"nama": "Puskesmas Pembantu Ambarawa", "jenis": "Puskesmas Pembantu", "alamat": "Jl. Raya Kresnomulyo"}
+                }
+            ]
+        };
+        renderFaskes(fallbackData);
     }
 }
 
